@@ -7,9 +7,10 @@ const read = f => fs.readFileSync(path.join(__dirname,f),'utf8').replace(/\r\n?/
 let html = read('index.html');
 const hashes = [];
 for (const name of ['diff.js','app.js']) {
-  const marker = '<script src="' + name + '"></script>';
+  const marker = (html.match(/<script src="[^"]+"><\/script>/g) || [])
+    .find(tag => tag.startsWith('<script src="' + name + '?') || tag === '<script src="' + name + '"></script>');
   const code = read(name);
-  if (!html.includes(marker) || /<\/script/i.test(code)) throw Error('Cannot embed ' + name);
+  if (!marker || /<\/script/i.test(code)) throw Error('Cannot embed ' + name);
   hashes.push("'sha256-" + createHash('sha256').update(code).digest('base64') + "'");
   html = html.replace(marker, () => '<script>' + code + '</script>');
 }
