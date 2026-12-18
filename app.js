@@ -1,13 +1,19 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const fields = [$('a'), $('b')];
-let en = !navigator.language.startsWith('zh'), report = '', timer;
+const params = new URLSearchParams(location.search);
+let en = params.get('lang') === 'en' || (params.get('lang') !== 'zh' && !navigator.language.startsWith('zh'));
+let report = '', timer, sample = null;
 const t = (zh, english) => en ? english : zh;
 const examples = [
-  '# Atlas\n## 发布计划\n先开放中文界面。\n## 验收\n- [x] 键盘导航\n- [ ] 离线模式\n## 临时备注\n发布后移除。',
-  '# Atlas\n## 发布计划\n中英文同时上线。\n## 验收\n- [x] 键盘导航\n- [x] 离线模式\n## 后续\n- [ ] 核对翻译\n- [ ] 测试空状态',
-  '# Atlas\n## Plan\nShip English first.\n## QA\n- [x] Keyboard\n- [ ] Offline\n## Notes\nRemove after launch.',
-  '# Atlas\n## Plan\nShip English and Chinese.\n## QA\n- [x] Keyboard\n- [x] Offline\n## Follow-up\n- [ ] Check labels\n- [ ] Test empty states'
+  "# Atlas\n发布验收。\n## 发布计划\n先开放中文界面。\n## 验收\n- [x] 键盘导航\n- [ ] 离线模式\n## 临时备注\n发布后移除。",
+  "# Atlas\n发布验收。\n## 发布计划\n中英文同时上线。\n## 验收\n- [x] 键盘导航\n- [x] 离线模式\n## 后续\n- [ ] 核对翻译\n- [ ] 测试空状态",
+  "# Atlas\nRelease review.\n## Decisions\nShip English first.\n## Verification\n- [x] Check keyboard focus\n- [ ] Verify the offline fallback\n## Temporary notes\nRemove after launch.",
+  "# Atlas\nRelease review.\n## Decisions\nShip English and Chinese together.\n## Verification\n- [x] Check keyboard focus\n- [x] Verify the offline fallback\n## Follow-up\n- [ ] Review localized labels\n- [ ] Check empty states",
+  '# Checkout\n## 进度\n- [x] 补充测试\n- [ ] 修复空购物车\n## 下次交接\n核对报错提示。\n## 风险\n暂未验证移动端。',
+  '# Checkout\n## 进度\n- [x] 补充测试\n- [x] 修复空购物车\n## 风险\n暂未验证移动端。\n## 下次交接\n- [ ] 检查小屏布局\n## 验证\n本地测试通过。',
+  '# Checkout\n## Progress\n- [x] Add tests\n- [ ] Fix empty cart\n## Next session\nReview the error text.\n## Risks\nMobile untested.',
+  '# Checkout\n## Progress\n- [x] Add tests\n- [x] Fix empty cart\n## Risks\nMobile untested.\n## Next session\n- [ ] Check small screens\n## Checks\nLocal tests passed.'
 ];
 function translate() {
   document.documentElement.lang = en ? 'en' : 'zh-Hans';
@@ -17,14 +23,17 @@ function translate() {
     sub:t('粘贴两版 Markdown 或选择本地文件，自动对比章节和任务。','Paste Markdown or open two local files to compare sections and tasks.'),
     before:t('上次交接','Previous handoff'), after:t('最新版本','Current version'),
     chooseA:t('打开文件','Open file'), chooseB:t('打开文件','Open file'),
-    demo:t('试用示例','Try example'), clear:t('清空','Clear'), swap:t('交换版本','Swap'),
+    demo:t('发布清单','Release checklist'), agent:t('AI 交接','AI handoff'), clear:t('清空输入','Clear inputs'),
+    hint:t('点击报告中的一行，跳到对应段落。','Select a report row to jump to its section.'),
+    offline:t('下载离线版 ↗','Download offline ↗'), feedback:t('反馈问题 ↗','Give feedback ↗'), star:t('☆ 有帮助？去 GitHub 点 Star','☆ Useful? Star on GitHub'), swap:t('交换版本','Swap'),
     privacy:t('报告也隐藏章节标题','Hide headings in report'),copy:t('复制报告','Copy report'),
     save:t('保存报告','Save report'),
     footer:t('报告默认包含标题和行号，省略正文。仅支持 # 式标题。每份文件上限 2 MiB。','Reports include headings and line numbers by default and omit body text. ATX headings only. Limit 2 MiB per input.')
   };
   for (const [id, value] of Object.entries(labels)) $(id).textContent = value;
   for (const field of fields) field.placeholder = t('在这里粘贴 Markdown…','Paste Markdown here…');
-  render();
+  if (sample !== null) loadSample(sample);
+  else render();
 }
 const node = (type, cls, text) => {
   const element = document.createElement(type);
@@ -36,6 +45,7 @@ const generations = [0,0];
 const invalidate = () => { generations[0]++; generations[1]++; };
 function render() {
   clearTimeout(timer);
+  ['demo','agent'].forEach((id,i) => $(id).setAttribute('aria-pressed',String(sample === i)));
   $('rows').replaceChildren();
   $('warn').textContent = $('stats').textContent = report = '';
   $('copy').textContent = t('复制报告','Copy report');
@@ -71,7 +81,28 @@ function render() {
   if (!r.changes.length) $('rows').append(node('div','empty',t('未检测到章节变化。','No section changes detected.')));
   const tags = {added:t('新增','Added'), removed:t('删除','Removed'), edited:t('修改','Edited'), moved:t('移动','Moved')};
   for (const c of r.changes.slice(0,400)) {
-    const row = node('div','entry','');
+    const row = node('button','entry','');
+    row.type = 'button';
+    row.onclick = () => {
+      const field = fields[c.after ? 1 : 0];
+      const line = (c.after || c.before).line;
+      const parts = field.value.split('\n');
+      const start = parts.slice(0,line-1).reduce((n,s) => n+s.length+1,0);
+      // Measure wrapped lines with the same width and typography as the editor.
+      const measure = document.createElement('textarea');
+      measure.readOnly = true;
+      measure.setAttribute('aria-hidden','true');
+      measure.style.cssText = 'position:absolute;visibility:hidden;min-height:0;height:0;overflow:hidden';
+      measure.style.width = field.clientWidth + 'px';
+      measure.value = field.value.slice(0,start);
+      field.after(measure);
+      const offset = measure.scrollHeight - 28 - 2*parseFloat(getComputedStyle(field).lineHeight);
+      measure.remove();
+      field.scrollTop = Math.max(0,offset);
+      field.focus();
+      field.setSelectionRange(start,start+parts[line-1].length);
+      field.scrollIntoView({block:'nearest'});
+    };
     row.append(node('span','tag ' + c.kind,tags[c.kind] + (c.moved && c.kind === 'edited' ? t('并移动',' + moved') : '')),
       node('strong','',HandoffDiff.title(c)),
       node('span','small','A:' + (c.before?.line ?? '–') + ' → B:' + (c.after?.line ?? '–')),
@@ -82,23 +113,37 @@ function render() {
 }
 $('lang').onclick = () => { en = !en; translate(); };
 $('redact').onchange = render;
-function replace(a,b) {
-  invalidate();
+function replace(a,b,preset = null) {
+  invalidate(); sample = preset;
   fields[0].value = a;
   fields[1].value = b;
   render();
 }
 $('swap').onclick = () => replace(fields[1].value,fields[0].value);
 $('clear').onclick = () => replace('','');
-$('demo').onclick = () => {
-  if (fields.some(f => f.value) && !confirm(t('用示例替换当前内容？','Replace both inputs with examples?'))) return;
-  replace(...examples.slice(en ? 2 : 0));
-};
+function loadSample(n) {
+  const offset = n * 4 + (en ? 2 : 0);
+  replace(examples[offset], examples[offset+1], n);
+}
+['demo','agent'].forEach((id,n) => {
+  $(id).onclick = () => {
+    if (sample === null && fields.some(f => f.value) && !confirm(t('用示例替换当前内容？','Replace both inputs with examples?'))) return;
+    loadSample(n);
+  };
+});
 fields.forEach((field,i) => {
-  field.oninput = () => { generations[i]++; render(); };
+  field.onbeforeinput = e => {
+    if (sample !== null && e.inputType === 'insertFromPaste') {
+      field.select();
+      fields[1-i].value = '';
+      sample = null;
+    }
+  };
+  field.oninput = () => { generations[i]++; sample = null; render(); };
   $(i ? 'fileB':'fileA').onchange = async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
+    if (sample !== null) replace('','');
     const token = ++generations[i];
     field.value = ''; render();
     try {
@@ -133,4 +178,8 @@ $('save').onclick = () => {
   link.download = 'handoff-diff.txt'; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
+if (!fields.some(f => f.value) && params.get('example') !== 'blank' &&
+    (location.protocol === 'https:' || params.has('example'))) {
+  sample = params.get('example') === 'agent' ? 1 : 0;
+}
 translate();

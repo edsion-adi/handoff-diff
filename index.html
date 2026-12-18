@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Handoff Diff · Markdown</title>
+<title>Handoff Diff · Compare Markdown sections and checklists</title>
+<meta name="description" content="Compare Markdown files by heading in your browser. Find moved sections, changed tasks and line numbers. No document upload. Includes an offline browser version and CLI.">
+<meta name="referrer" content="no-referrer">
+<meta name="google" content="notranslate">
+<meta property="og:title" content="Handoff Diff · Markdown comparison">
+<meta property="og:description" content="See which sections changed between two notes. Try a release checklist or an AI handoff in your browser.">
+<meta property="og:image" content="https://edsion-adi.github.io/handoff-diff/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://edsion-adi.github.io/handoff-diff/">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172e32;font:15px/1.6 system-ui,sans-serif}
 main,header{max-width:1160px;margin:auto;padding:0 4%}header{display:flex;align-items:center;gap:14px;padding-block:22px;border-bottom:1px solid #d5ddd8}
@@ -20,21 +28,33 @@ button:hover,.pick:hover{background:#e4ede6}button:disabled{opacity:.55;cursor:d
 .panel .row{padding:12px 17px;border-bottom:1px solid #e3e9e4}
 .letter{background:#e5eae8;color:#436164;padding:2px 8px;border-radius:5px;font:600 14px/1.5 monospace}.b{background:#d5efbd;color:#22562b}
 .pick{border:none;font-size:13px;color:#006653;padding:4px 7px}.pick input{position:absolute;width:1px;height:1px;opacity:0}
-textarea{width:100%;min-height:215px;padding:14px 18px;resize:vertical;border:none;display:block;font:14px/1.6 ui-monospace,monospace;color:#253f47;background:white}
+textarea{width:100%;min-height:258px;padding:14px 18px;resize:vertical;border:none;display:block;font:14px/1.6 ui-monospace,monospace;color:#253f47;background:white}
 textarea:focus-visible{outline-offset:-3px}.meta{font-size:12px;text-align:right;color:#647778;padding:4px 16px 9px}
 .bar{margin:16px 0 20px}.primary{background:#154743;color:white;border-color:#154743}.primary:hover{background:#23665d}
 .report h2{font-size:18px;margin:0}.top{padding:16px 20px;background:#e9efea}
-#stats{font-size:14px;color:#365852}.entry{display:grid;grid-template-columns:120px 1fr 152px 114px;gap:10px;padding:13px 20px;align-items:center;border-top:1px solid #edf0ef}
+#stats{white-space:pre-wrap;font-size:14px;color:#365852}.entry{display:grid;grid-template-columns:120px 1fr 152px 114px;gap:10px;padding:13px 20px;align-items:center;border-top:1px solid #edf0ef}
 .entry strong{overflow-wrap:anywhere}.small{font:13px/1.6 ui-monospace,monospace;color:#50676b}.tag{font-size:13px;padding:2px 8px;width:fit-content;background:#e7eafa;color:#364e95;border-radius:5px}
 .edited{color:#805009;background:#fff1cc}.added{color:#06583f;background:#d8f2df}.removed{color:#972e26;background:#ffe8e4}
 .empty{padding:25px 20px;color:#526c69}input{accent-color:#145343}#warn{color:#8d3f0a}footer{font-size:13px;color:#59696b;margin:14px 0 32px}
 @media(max-width:740px){.grid{grid-template-columns:1fr}textarea{min-height:148px}.entry{grid-template-columns:100px 1fr;gap:6px}.entry .small{font-size:11px}.local{display:none}.bar label{width:100%}.bar .spacer{display:none}.intro{padding-top:22px}.brand{font-size:18px}}
+
+a{color:#155950;text-underline-offset:3px}header a{font-size:14px;font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}.choice{margin:2px 0 15px;gap:6px}.choice button{border-radius:100px;padding:5px 12px;font-size:13px}
+.choice button[aria-pressed=true]{background:#174b44;color:white;border-color:#174b44}
+#hint{color:#466660;font-size:13px;margin-left:6px}.entry{width:100%;text-align:left;background:#fff;border-radius:0;border-width:1px 0 0;cursor:pointer;font-weight:400}
+.entry:hover{background:#f3faef}.entry:focus-visible{outline-offset:-3px}.entry strong{font-size:14px}
+#help{margin-top:14px;border-top:1px solid #d5ddd8;padding-top:16px;gap:18px}
+#help a{font-weight:600;font-size:14px}#help p{font-size:13px;margin:0}
+h1{font-size:clamp(25px,4vw,36px)}.intro{padding:24px 0 11px}.local{margin-right:6px}
+@media(max-width:740px){header{gap:8px;padding-block:13px}header a{font-size:12px}#hint{width:100%;margin:2px 0}.entry{padding:12px 14px;grid-template-columns:102px minmax(0,1fr)}.bar{gap:6px}.bar button{padding:6px 10px}.choice button{padding:6px 10px}#help{gap:12px}#help p{width:100%}.brand{font-size:16px}.small{overflow-wrap:anywhere}}
 </style></head>
 <body>
-<header><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><span class="brand">Handoff Diff</span><span class="spacer"></span><span class="local" id="local"></span><button id="lang">English</button></header>
+<header><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><span class="brand">Handoff Diff</span><span class="spacer"></span><span class="local" id="local"></span><a href="https://github.com/edsion-adi/handoff-diff" target="_blank" rel="noopener noreferrer">GitHub ↗</a><button id="lang">English</button></header>
 <main>
 <div class="row intro"><div><h1 id="heading"></h1><p id="sub"></p></div>
-<div class="row"><button id="demo"></button><button id="clear"></button></div></div>
+</div>
+<div class="row choice"><button id="demo"></button><button id="agent"></button><button id="clear"></button><span id="hint"></span></div>
+<noscript>Enable JavaScript to compare Markdown locally. 请启用 JavaScript 以便在本机进行比较。</noscript>
 <div class="grid">
 <section class="panel"><div class="row"><span class="letter">A</span><label for="a"><strong id="before"></strong></label><span class="spacer"></span><label class="pick"><span id="chooseA"></span><input type="file" id="fileA" accept=".md,.txt,.markdown"></label></div>
 <textarea id="a" spellcheck="false" autocomplete="off"></textarea><div id="metaA" class="meta"></div></section>
@@ -44,6 +64,11 @@ textarea:focus-visible{outline-offset:-3px}.meta{font-size:12px;text-align:right
 <p id="warn" role="alert"></p>
 <section class="report"><div class="row top" aria-live="polite"><h2 id="summary"></h2><span class="spacer"></span><span id="stats"></span></div><div id="rows"></div></section>
 <textarea id="fallback" readonly hidden aria-label="Report" style="display:none"></textarea>
+<nav class="row" id="help">
+<a id="offline" href="https://github.com/edsion-adi/handoff-diff/releases/latest" target="_blank" rel="noopener noreferrer"></a>
+<a id="feedback" href="https://github.com/edsion-adi/handoff-diff/issues/new?title=Feedback%20on%20Handoff%20Diff&amp;body=Use%20fictional%20data%20only.%20Please%20omit%20private%20notes.%0A%0AWhat%20I%20tried%0A%0AWhat%20I%20expected%0A%0AWhat%20happened%0A" target="_blank" rel="noopener noreferrer"></a>
+<span class="spacer"></span><a id="star" href="https://github.com/edsion-adi/handoff-diff" target="_blank" rel="noopener noreferrer"></a>
+</nav>
 <footer id="footer"></footer>
 </main>
 <script src="diff.js"></script><script src="app.js"></script>

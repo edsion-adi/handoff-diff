@@ -95,3 +95,17 @@ test('full-size plain text stays out of the report', () => {
   assert.equal(compare(body,body).changes.length,0);
   assert.equal(report(compare('',body,true)).includes('xxx'),false);
 });
+test('offline build pins both embedded scripts and blocks connections', () => {
+  const {createHash} = require('node:crypto');
+  const html = require('node:child_process').execFileSync(process.execPath,['bundle.js'],{cwd:__dirname,encoding:'utf8'});
+  const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m=>m[1]);
+  assert.equal(scripts.length,2);
+  assert.doesNotMatch(html,/<script src/);
+  assert.match(html,/connect-src 'none'/);
+  for (const code of scripts) assert.ok(html.includes("'sha256-"+createHash('sha256').update(code).digest('base64')+"'"));
+});
+test('release example is consistent with the README', () => {
+  const result = run('--redact',...pair);
+  assert.equal(result.status,0);
+  assert.ok(fs.readFileSync(require('node:path').join(__dirname,'README.md'),'utf8').includes(result.stdout.trim()));
+});
