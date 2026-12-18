@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Handoff Diff · Markdown</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172e32;font:15px/1.6 system-ui,sans-serif}
+main,header{max-width:1160px;margin:auto;padding:0 4%}header{display:flex;align-items:center;gap:14px;padding-block:22px;border-bottom:1px solid #d5ddd8}
+.logo{width:32px;height:32px;background:#143d3c;display:grid;place-content:center;gap:4px;border-radius:8px}
+.logo i{width:17px;height:3px;background:#c4f287;transform:skew(-28deg)}.logo i:last-child{width:11px}
+.brand{font-size:20px;font-weight:720;letter-spacing:-.8px}.spacer{flex:1}
+.local{color:#236051;font-size:13px}.local:before{content:"";display:inline-block;width:7px;height:7px;background:#338063;border-radius:50%;margin-right:7px}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:0;line-height:1.3}
+p{margin:7px 0;color:#516668}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.intro{padding:32px 0 17px;justify-content:space-between}
+button,.pick{border:1px solid #c8d2cc;background:white;color:inherit;cursor:pointer;padding:7px 14px;font:inherit;font-size:14px;border-radius:7px;font-weight:550}
+button:hover,.pick:hover{background:#e4ede6}button:disabled{opacity:.55;cursor:default}button:focus-visible,textarea:focus-visible,.pick:focus-within{outline:3px solid #489878;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel,.report{background:white;border:1px solid #d4ded7;border-radius:12px;overflow:hidden}
+.panel .row{padding:12px 17px;border-bottom:1px solid #e3e9e4}
+.letter{background:#e5eae8;color:#436164;padding:2px 8px;border-radius:5px;font:600 14px/1.5 monospace}.b{background:#d5efbd;color:#22562b}
+.pick{border:none;font-size:13px;color:#006653;padding:4px 7px}.pick input{position:absolute;width:1px;height:1px;opacity:0}
+textarea{width:100%;min-height:215px;padding:14px 18px;resize:vertical;border:none;display:block;font:14px/1.6 ui-monospace,monospace;color:#253f47;background:white}
+textarea:focus-visible{outline-offset:-3px}.meta{font-size:12px;text-align:right;color:#647778;padding:4px 16px 9px}
+.bar{margin:16px 0 20px}.primary{background:#154743;color:white;border-color:#154743}.primary:hover{background:#23665d}
+.report h2{font-size:18px;margin:0}.top{padding:16px 20px;background:#e9efea}
+#stats{font-size:14px;color:#365852}.entry{display:grid;grid-template-columns:120px 1fr 152px 114px;gap:10px;padding:13px 20px;align-items:center;border-top:1px solid #edf0ef}
+.entry strong{overflow-wrap:anywhere}.small{font:13px/1.6 ui-monospace,monospace;color:#50676b}.tag{font-size:13px;padding:2px 8px;width:fit-content;background:#e7eafa;color:#364e95;border-radius:5px}
+.edited{color:#805009;background:#fff1cc}.added{color:#06583f;background:#d8f2df}.removed{color:#972e26;background:#ffe8e4}
+.empty{padding:25px 20px;color:#526c69}input{accent-color:#145343}#warn{color:#8d3f0a}footer{font-size:13px;color:#59696b;margin:14px 0 32px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}textarea{min-height:148px}.entry{grid-template-columns:100px 1fr;gap:6px}.entry .small{font-size:11px}.local{display:none}.bar label{width:100%}.bar .spacer{display:none}.intro{padding-top:22px}.brand{font-size:18px}}
+</style></head>
+<body>
+<header><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><span class="brand">Handoff Diff</span><span class="spacer"></span><span class="local" id="local"></span><button id="lang">English</button></header>
+<main>
+<div class="row intro"><div><h1 id="heading"></h1><p id="sub"></p></div>
+<div class="row"><button id="demo"></button><button id="clear"></button></div></div>
+<div class="grid">
+<section class="panel"><div class="row"><span class="letter">A</span><label for="a"><strong id="before"></strong></label><span class="spacer"></span><label class="pick"><span id="chooseA"></span><input type="file" id="fileA" accept=".md,.txt,.markdown"></label></div>
+<textarea id="a" spellcheck="false" autocomplete="off"></textarea><div id="metaA" class="meta"></div></section>
+<section class="panel"><div class="row"><span class="letter b">B</span><label for="b"><strong id="after"></strong></label><span class="spacer"></span><label class="pick"><span id="chooseB"></span><input type="file" id="fileB" accept=".md,.txt,.markdown"></label></div>
+<textarea id="b" spellcheck="false" autocomplete="off"></textarea><div id="metaB" class="meta"></div></section></div>
+<div class="row bar"><label><input type="checkbox" id="redact"> <span id="privacy"></span></label><span class="spacer"></span><button id="swap"></button><button id="copy"></button><button class="primary" id="save"></button></div>
+<p id="warn" role="alert"></p>
+<section class="report"><div class="row top" aria-live="polite"><h2 id="summary"></h2><span class="spacer"></span><span id="stats"></span></div><div id="rows"></div></section>
+<textarea id="fallback" readonly hidden aria-label="Report" style="display:none"></textarea>
+<footer id="footer"></footer>
+</main>
+<script src="diff.js"></script><script src="app.js"></script>
+</body></html>
